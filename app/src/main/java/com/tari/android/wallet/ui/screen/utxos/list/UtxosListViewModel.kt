@@ -52,13 +52,13 @@ class UtxosListViewModel : CommonViewModel() {
     val rightTileList: MutableLiveData<List<UtxosViewHolderItem>> = MutableLiveData(emptyList())
 
     init {
+        component.inject(this)
+
         sortingMediator.addSource(sourceList) { generateFromScratch() }
         sortingMediator.addSource(ordering) { generateFromScratch() }
         setSelectionState(false)
 
         doOnWalletRunning { loadUtxosFromFFI() }
-
-        component.inject(this)
     }
 
     fun selectItem(item: UtxosViewHolderItem) {
@@ -215,9 +215,10 @@ class UtxosListViewModel : CommonViewModel() {
         val min = list.minOf { it.source.value.tariValue }
         val max = list.maxOf { it.source.value.tariValue }
 
-        var amountDiff = (max - min).toDouble()
+        val amountDiff = (max - min).toDouble()
         if (amountDiff == 0.0) {
-            amountDiff = min.toDouble()
+            list.forEach { it.height = MIN_TILE_HEIGHT.toInt() }
+            return
         }
         val heightDiff = MAX_TILE_HEIGHT - MIN_TILE_HEIGHT
         val scale = heightDiff / amountDiff
@@ -283,10 +284,20 @@ class UtxosListViewModel : CommonViewModel() {
         }
         modules.add(DetailItemModule(resourceManager.getString(R.string.utxos_detailed_commitment), utxoItem.source.commitment))
         if (utxoItem.showMinedHeight) {
-            modules.add(DetailItemModule(resourceManager.getString(R.string.utxos_detailed_block_height), utxoItem.source.minedHeight.toString()))
+            modules.add(
+                DetailItemModule(
+                    resourceManager.getString(R.string.utxos_detailed_block_height),
+                    utxoItem.source.minedHeight.toULong().toString(),
+                )
+            )
         }
         if (utxoItem.showLockHeight) {
-            modules.add(DetailItemModule(resourceManager.getString(R.string.utxos_detailed_lock_height), utxoItem.source.lockHeight.toString()))
+            modules.add(
+                DetailItemModule(
+                    resourceManager.getString(R.string.utxos_detailed_lock_height),
+                    utxoItem.source.lockHeight.toULong().toString(),
+                )
+            )
         }
         if (utxoItem.showDate) {
             val formattedDateTime = utxoItem.formattedDate + " " + utxoItem.formattedTime

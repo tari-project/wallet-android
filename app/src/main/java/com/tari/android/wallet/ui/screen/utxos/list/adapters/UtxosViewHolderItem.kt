@@ -20,7 +20,7 @@ class UtxosViewHolderItem(val source: TariUtxo, networkBlockHeight: Long) : Comm
 
         else -> null
     }
-    val immature: Boolean = source.lockHeight > networkBlockHeight
+    val immature: Boolean = source.lockHeight.toULong() > networkBlockHeight.coerceAtLeast(0L).toULong()
 
     var height: Int = 0
     var selectionState = ChangedPropertyDelegate(false)
@@ -39,7 +39,7 @@ class UtxosViewHolderItem(val source: TariUtxo, networkBlockHeight: Long) : Comm
     val showStatus: Boolean
         get() = status != null
 
-    override val viewHolderUUID: String = "UtxosViewHolderItem" + source.value.toString()
+    override val viewHolderUUID: String = "UtxosViewHolderItem:${source.commitment.ifEmpty { source.hashCode().toString() }}"
 
     companion object {
         const val MIN_TILE_HEIGHT = 100.0

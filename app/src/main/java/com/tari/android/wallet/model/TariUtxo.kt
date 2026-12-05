@@ -17,11 +17,11 @@ data class TariUtxo(
 
     constructor(ffiUtxo: FFITariUtxo) : this(
         commitment = ffiUtxo.commitment,
-        value = MicroTari(BigInteger.valueOf(ffiUtxo.value)),
+        value = MicroTari(BigInteger(java.lang.Long.toUnsignedString(ffiUtxo.value))),
         minedHeight = ffiUtxo.minedHeight,
         timestamp = ffiUtxo.minedTimestamp,
         lockHeight = ffiUtxo.lockHeight,
-        status = UtxoStatus.fromValue(ffiUtxo.status.toInt()),
+        status = UtxoStatus.fromValue(ffiUtxo.status.toInt() and 0xFF),
     )
 
     enum class UtxoStatus(val value: Int) {
@@ -36,10 +36,11 @@ data class TariUtxo(
         ShortTermEncumberedToBeSpent(8),
         SpentMinedUnconfirmed(9),
         AbandonedCoinbase(10),
-        NotStored(11);
+        NotStored(11),
+        Unknown(-1);
 
         companion object {
-            fun fromValue(value: Int): UtxoStatus = entries.first { it.value == value }
+            fun fromValue(value: Int): UtxoStatus = entries.firstOrNull { it.value == value } ?: Unknown
         }
     }
 }

@@ -142,17 +142,20 @@ class WalletConfig @Inject constructor(
 
         private const val MAX_LOG_FILES = 10
 
-        val balanceFormatter = DecimalFormat("#,##0.00").apply {
-            roundingMode = RoundingMode.FLOOR
-        }
+        val balanceFormatter: DecimalFormat
+            get() = DecimalFormat("#,##0.00").apply {
+                roundingMode = RoundingMode.FLOOR
+            }
 
-        val amountFormatter = DecimalFormat("#,##0.######").apply {
-            roundingMode = RoundingMode.FLOOR
-        }
+        val amountFormatter: DecimalFormat
+            get() = DecimalFormat("#,##0.######").apply {
+                roundingMode = RoundingMode.FLOOR
+            }
 
-        val smallAmountFormatter = DecimalFormat("#,##0.##########").apply {
-            roundingMode = RoundingMode.FLOOR
-        }
+        val smallAmountFormatter: DecimalFormat
+            get() = DecimalFormat("#,##0.##########").apply {
+                roundingMode = RoundingMode.FLOOR
+            }
     }
 }
 
