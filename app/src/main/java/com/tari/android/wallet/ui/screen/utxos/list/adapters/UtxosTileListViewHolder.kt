@@ -20,10 +20,12 @@ class UtxosTileListViewHolder(view: ItemUtxosTileBinding) : CommonViewHolder<Utx
     override fun bind(item: UtxosViewHolderItem) {
         super.bind(item)
 
-        val wholeBalance = WalletConfig.amountFormatter.format(item.source.value.tariValue)
-        val indexOfSeparator = wholeBalance.indexOfAny(charArrayOf(',', '.'))
-        val amount = wholeBalance.take(indexOfSeparator)
-        val decimal = wholeBalance.drop(indexOfSeparator)
+        val formatter = WalletConfig.amountFormatter
+        val wholeBalance = formatter.format(item.source.value.tariValue)
+        val decimalSeparator = formatter.decimalFormatSymbols.decimalSeparator
+        val indexOfSeparator = wholeBalance.lastIndexOf(decimalSeparator)
+        val amount = if (indexOfSeparator >= 0) wholeBalance.take(indexOfSeparator) else wholeBalance
+        val decimal = if (indexOfSeparator >= 0) wholeBalance.drop(indexOfSeparator) else ""
 
         ui.amount.text = amount
         ui.amountDecimal.text = decimal

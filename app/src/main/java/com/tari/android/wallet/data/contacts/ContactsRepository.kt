@@ -30,14 +30,16 @@ class ContactsRepository @Inject constructor(
         contactToUpdate: Contact,
         alias: String?,
     ): Contact {
-        val newContact = contactToUpdate.copy(alias = alias?.trim())
+        val normalizedAlias = alias?.trim()?.takeIf { it.isNotEmpty() }
+        val newContact = contactToUpdate.copy(alias = normalizedAlias)
 
-        if (newContact.alias == null) {
-            contactsDb.deleteContact(contactToUpdate.walletAddress.fullBase58)
+        if (normalizedAlias == null) {
+            deleteMatchingContacts(contactToUpdate.walletAddress)
         } else {
+            deleteVariantContacts(contactToUpdate.walletAddress)
             contactsDb.upsertContact(
                 ContactsDb.ContactDto(
-                    alias = newContact.alias,
+                    alias = normalizedAlias,
                     walletAddressBase58 = contactToUpdate.walletAddress.fullBase58,
                 ),
             )
@@ -49,9 +51,10 @@ class ContactsRepository @Inject constructor(
     }
 
     suspend fun addContact(contact: Contact) {
+        deleteVariantContacts(contact.walletAddress)
         contactsDb.upsertContact(
             ContactsDb.ContactDto(
-                alias = contact.alias.orEmpty(),
+                alias = contact.alias?.trim().orEmpty(),
                 walletAddressBase58 = contact.walletAddress.fullBase58,
             ),
         )
@@ -59,9 +62,10 @@ class ContactsRepository @Inject constructor(
     }
 
     suspend fun addContactList(contacts: List<Contact>) {
+        contacts.forEach { deleteVariantContacts(it.walletAddress) }
         contactsDb.upsertContactList(contacts.map { contact ->
             ContactsDb.ContactDto(
-                alias = contact.alias.orEmpty(),
+                alias = contact.alias?.trim().orEmpty(),
                 walletAddressBase58 = contact.walletAddress.fullBase58,
             )
         })
@@ -69,18 +73,39 @@ class ContactsRepository @Inject constructor(
     }
 
     suspend fun deleteContact(contact: Contact) {
-        contactsDb.deleteContact(contact.walletAddress.fullBase58)
+        deleteMatchingContacts(contact.walletAddress)
         refreshContactList()
     }
 
     fun findOrCreateContact(address: TariWalletAddress): Contact =
         contactList.value.firstOrNull { it.walletAddress == address } ?: Contact(walletAddress = address)
 
+    private suspend fun deleteMatchingContacts(targetAddress: TariWalletAddress) {
+        contactsDb.deleteContact(targetAddress.fullBase58)
+        contactsDb.loadAllContacts()
+            .filter { dto ->
+                dto.walletAddressBase58 != targetAddress.fullBase58 &&
+                        runCatching { TariWalletAddress.fromBase58(dto.walletAddressBase58) }.getOrNull() == targetAddress
+            }
+            .forEach { dto -> contactsDb.deleteContact(dto.walletAddressBase58) }
+    }
+
+    private suspend fun deleteVariantContacts(targetAddress: TariWalletAddress) {
+        contactsDb.loadAllContacts()
+            .filter { dto ->
+                dto.walletAddressBase58 != targetAddress.fullBase58 &&
+                        runCatching { TariWalletAddress.fromBase58(dto.walletAddressBase58) }.getOrNull() == targetAddress
+            }
+            .forEach { dto -> contactsDb.deleteContact(dto.walletAddressBase58) }
+    }
+
     private suspend fun refreshContactList() {
-        _contactList.value = contactsDb.loadAllContacts().map { contactDto ->
+        _contactList.value = contactsDb.loadAllContacts().mapNotNull { contactDto ->
+            val walletAddress = runCatching { TariWalletAddress.fromBase58(contactDto.walletAddressBase58) }.getOrNull()
+                ?: return@mapNotNull null
             Contact(
-                alias = contactDto.alias,
-                walletAddress = TariWalletAddress.fromBase58(contactDto.walletAddressBase58),
+                alias = contactDto.alias.trim().takeIf { it.isNotEmpty() },
+                walletAddress = walletAddress,
             )
         }
     }

@@ -47,10 +47,12 @@ import com.tari.android.wallet.data.sharedPrefs.CorePrefRepository
 import com.tari.android.wallet.databinding.ActivityOnboardingFlowBinding
 import com.tari.android.wallet.di.DiContainer.appComponent
 import com.tari.android.wallet.ui.common.CommonXmlActivity
+import com.tari.android.wallet.ui.screen.biometrics.ChangeBiometricsFragment
 import com.tari.android.wallet.ui.screen.onboarding.activity.OnboardingFlowModel.Effect
 import com.tari.android.wallet.ui.screen.onboarding.createWallet.CreateWalletFragment
 import com.tari.android.wallet.ui.screen.onboarding.inroduction.IntroductionFragment
 import com.tari.android.wallet.ui.screen.onboarding.localAuth.LocalAuthFragment
+import com.tari.android.wallet.ui.screen.pinCode.EnterPinCodeFragment
 import com.tari.android.wallet.ui.screen.restore.walletRestoring.WalletRestoringFragment
 import com.tari.android.wallet.ui.screen.settings.networkSelection.NetworkSelectionFragment
 import com.tari.android.wallet.util.extension.collectFlow
@@ -139,8 +141,14 @@ class OnboardingFlowActivity : CommonXmlActivity<ActivityOnboardingFlowBinding, 
         }
     }
 
+    @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (supportFragmentManager.findFragmentById(R.id.onboarding_fragment_container) is NetworkSelectionFragment) {
+        val currentFragment = supportFragmentManager.findFragmentById(R.id.onboarding_fragment_container)
+        if (currentFragment is NetworkSelectionFragment ||
+            currentFragment is EnterPinCodeFragment ||
+            currentFragment is ChangeBiometricsFragment
+        ) {
+            @Suppress("DEPRECATION")
             super.onBackPressed()
         } else if (!showingIntroductionFragment()) {
             viewModel.safeCastTo<OnboardingFlowViewModel>()?.showResetFlowDialog()

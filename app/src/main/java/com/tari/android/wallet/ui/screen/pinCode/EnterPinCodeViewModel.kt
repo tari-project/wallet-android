@@ -123,7 +123,7 @@ class EnterPinCodeViewModel : CommonViewModel() {
 
     private fun createPinCodeConfirm() {
         if (currentNums.value != stashedPin.value) {
-            onBackPressed()
+            errorMessage.value = resourceManager.getString(R.string.pin_code_error_message)
             return
         }
         securityPrefRepository.pinCode = currentNums.value.orEmpty()
@@ -136,7 +136,7 @@ class EnterPinCodeViewModel : CommonViewModel() {
 
     private fun changeNewPinCodeConfirm() {
         if (currentNums.value != stashedPin.value) {
-            onBackPressed()
+            errorMessage.value = resourceManager.getString(R.string.pin_code_error_message)
             return
         }
         securityPrefRepository.pinCode = currentNums.value.orEmpty()

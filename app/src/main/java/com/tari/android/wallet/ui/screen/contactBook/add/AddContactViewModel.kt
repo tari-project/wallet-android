@@ -9,6 +9,7 @@ import com.tari.android.wallet.data.sharedPrefs.CorePrefRepository
 import com.tari.android.wallet.model.TariWalletAddress
 import com.tari.android.wallet.ui.common.CommonViewModel
 import com.tari.android.wallet.util.extension.launchOnIo
+import com.tari.android.wallet.util.extension.launchOnMain
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -41,10 +42,12 @@ class AddContactViewModel() : CommonViewModel() {
                     )
                     contactsRepository.addContact(newContact)
 
-                    tariNavigator.navigateSequence(
-                        Navigation.Back,
-                        Navigation.ContactBook.ContactDetails(newContact),
-                    )
+                    launchOnMain {
+                        tariNavigator.navigateSequence(
+                            Navigation.Back,
+                            Navigation.ContactBook.ContactDetails(newContact),
+                        )
+                    }
                 }
             }
         }

@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.tari.android.wallet.ui.compose.PreviewSecondarySurface
 import com.tari.android.wallet.ui.compose.TariDesignSystem
 import com.tari.android.wallet.ui.screen.settings.themeSelector.TariTheme
-import java.text.NumberFormat
+import java.text.DecimalFormatSymbols
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -138,21 +138,46 @@ fun TariTextField(
 
 class AmountVisualTransformation : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
-        // Split the text into integer and fractional parts
-        val parts = text.text.split('.', limit = 2)
-        val intPart = parts.getOrNull(0) ?: ""
-        val fracPart = parts.getOrNull(1)
-        // Format the integer part with thousand separators; fallback to plain text if not a valid number
-        val formattedInt = intPart.toLongOrNull()?.let {
-            NumberFormat.getInstance().format(it)
-        } ?: intPart
+        val raw = text.text
+        if (raw.isEmpty()) {
+            return TransformedText(text, OffsetMapping.Identity)
+        }
 
-        val newText = if (fracPart != null) "$formattedInt.$fracPart" else formattedInt
+        val dotIndex = raw.indexOf('.')
+        val intPartLen = if (dotIndex >= 0) dotIndex else raw.length
+        val intPart = raw.substring(0, intPartLen)
+        val shouldGroup = intPartLen > 3 && !intPart.startsWith('0') && intPart.all { it.isDigit() }
 
-        // Since the formatting changes the length or position of characters, use a simple OffsetMapping
+        if (!shouldGroup) {
+            return TransformedText(text, OffsetMapping.Identity)
+        }
+
+        val localeGrouping = DecimalFormatSymbols.getInstance().groupingSeparator
+        val groupingChar = if (localeGrouping == '.') ',' else localeGrouping
+
+        val builder = StringBuilder(raw.length + intPartLen / 3)
+        val origToTrans = IntArray(raw.length + 1)
+        val transToOrigList = IntArray(raw.length + (intPartLen - 1) / 3 + 1)
+
+        var transIdx = 0
+        for (origIdx in raw.indices) {
+            origToTrans[origIdx] = transIdx
+            if (origIdx in 1 until intPartLen && (intPartLen - origIdx) % 3 == 0) {
+                transToOrigList[transIdx] = origIdx
+                builder.append(groupingChar)
+                transIdx++
+            }
+            transToOrigList[transIdx] = origIdx
+            builder.append(raw[origIdx])
+            transIdx++
+        }
+        origToTrans[raw.length] = transIdx
+        transToOrigList[transIdx] = raw.length
+
+        val newText = builder.toString()
         val offsetMapping = object : OffsetMapping {
-            override fun originalToTransformed(offset: Int): Int = newText.length
-            override fun transformedToOriginal(offset: Int): Int = text.text.length
+            override fun originalToTransformed(offset: Int): Int = origToTrans[offset.coerceIn(0, raw.length)]
+            override fun transformedToOriginal(offset: Int): Int = transToOrigList[offset.coerceIn(0, newText.length)]
         }
 
         return TransformedText(AnnotatedString(newText), offsetMapping)

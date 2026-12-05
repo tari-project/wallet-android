@@ -35,15 +35,27 @@ package com.tari.android.wallet.util.extension
 import com.tari.android.wallet.model.MicroTari
 import java.math.BigDecimal
 import java.math.BigInteger
+import java.math.RoundingMode
+
+private val GROUPED_SPACE_AMOUNT_REGEX = Regex("^\\d{1,3}([ \\u00A0\\u202F]\\d{3})+(?:[.,]\\d+)?$")
+private val GROUPED_COMMA_ONLY_REGEX = Regex("^\\d{1,3}(,\\d{3}){2,}$")
+private val GROUPED_WITH_DOT_DECIMAL_REGEX = Regex("^\\d{1,3}(,\\d{3})+(\\.\\d+)?$")
+private val GROUPED_WITH_COMMA_DECIMAL_REGEX = Regex("^\\d{1,3}(\\.\\d{3})+(,\\d+)?$")
+private val VALID_TARI_DECIMAL_REGEX = Regex("^\\d+(\\.\\d{1,6})?$")
 
 fun String.parseToBigInteger(): BigInteger = runCatching { BigInteger(this) }.getOrNull() ?: BigInteger.ZERO
 
-// Converts an amount string if formatted as a decimal (e.g. "1.23") to a MicroTari object.
+// Converts an amount string if formatted as a decimal (e.g. "1.23", "1,234.56", or "1.234,56") to a MicroTari object.
 fun String.toMicroTariOrNull(): MicroTari? = runCatching {
-    this.replace(",", ".").takeIf { it.isValidFloat() }?.toBigDecimal()?.multiply(MicroTari.precisionValue)?.toBigInteger()?.toMicroTari()
+    normalizeDecimalAmount()
+        ?.takeIf { VALID_TARI_DECIMAL_REGEX.matches(it) }
+        ?.toBigDecimal()
+        ?.multiply(MicroTari.precisionValue)
+        ?.toBigIntegerExact()
+        ?.toMicroTari()
 }.getOrNull()
 
-fun BigDecimal.toMicroTari() = (this.multiply(MicroTari.precisionValue)).toBigInteger().toMicroTari()
+fun BigDecimal.toMicroTari() = this.multiply(MicroTari.precisionValue).setScale(0, RoundingMode.HALF_UP).toBigInteger().toMicroTari()
 
 fun Int.toMicroTari() = BigInteger.valueOf(this.toLong()).toMicroTari()
 
@@ -53,4 +65,28 @@ fun BigInteger.toMicroTari() = MicroTari(this)
 
 fun Byte.flag(bitmask: Byte): Boolean = (this.toInt() and bitmask.toInt()) == bitmask.toInt()
 
-private fun String.isValidFloat(): Boolean = Regex("^\\d+(\\.\\d+)?$").matches(this)
+private fun String.normalizeDecimalAmount(): String? {
+    val trimmed = this.trim()
+    if (trimmed.isEmpty()) return null
+
+    return when {
+        GROUPED_SPACE_AMOUNT_REGEX.matches(trimmed) -> {
+            trimmed.replace(" ", "")
+                .replace("\u00A0", "")
+                .replace("\u202F", "")
+                .replace(",", ".")
+        }
+
+        trimmed.contains(',') && trimmed.contains('.') -> {
+            if (trimmed.lastIndexOf('.') > trimmed.lastIndexOf(',')) {
+                if (GROUPED_WITH_DOT_DECIMAL_REGEX.matches(trimmed)) trimmed.replace(",", "") else null
+            } else {
+                if (GROUPED_WITH_COMMA_DECIMAL_REGEX.matches(trimmed)) trimmed.replace(".", "").replace(",", ".") else null
+            }
+        }
+
+        GROUPED_COMMA_ONLY_REGEX.matches(trimmed) -> trimmed.replace(",", "")
+
+        else -> trimmed.replace(",", ".")
+    }
+}

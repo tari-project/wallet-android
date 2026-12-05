@@ -38,18 +38,25 @@ class UtxoSplitModuleView(context: Context, val buttonModule: UtxoSplitModule) :
     private fun updateValue(newValue: Int) {
         ui.amount.text = newValue.toString()
         buttonModule.count = newValue
-        val previewValues = buttonModule.previewMaker(newValue, buttonModule.items)
         val fullAmountBigInteger = buttonModule.items.map { it.value.tariValue }.sumOf { it }
         val amountText = WalletConfig.amountFormatter.format(fullAmountBigInteger)!!
         val intoAmount = context.getString(R.string.utxos_split_preview_into) + " " + newValue + " x"
-        val feeAmount = WalletConfig.amountFormatter.format(previewValues.feeValue.tariValue)!!
-        val mostBestAmount = MicroTari(BigInteger.valueOf(previewValues.vector.longs[0]))
-        val coinsValues =
-            WalletConfig.amountFormatter.format(mostBestAmount.tariValue)!! + " " + context.getString(R.string.utxos_split_preview_coins)
         ui.fullAmount.text = amountText
         ui.intoAmount.text = intoAmount
-        ui.feeAmount.text = feeAmount
-        ui.countCoins.text = coinsValues
+
+        val previewValues = runCatching { buttonModule.previewMaker(newValue, buttonModule.items) }.getOrNull()
+        val firstCoinValue = previewValues?.vector?.longs?.firstOrNull()
+        if (previewValues != null && firstCoinValue != null) {
+            val feeAmount = WalletConfig.amountFormatter.format(previewValues.feeValue.tariValue)!!
+            val mostBestAmount = MicroTari(BigInteger(java.lang.Long.toUnsignedString(firstCoinValue)))
+            val coinsValues =
+                WalletConfig.amountFormatter.format(mostBestAmount.tariValue)!! + " " + context.getString(R.string.utxos_split_preview_coins)
+            ui.feeAmount.text = feeAmount
+            ui.countCoins.text = coinsValues
+        } else {
+            ui.feeAmount.text = "-"
+            ui.countCoins.text = "-"
+        }
     }
 
     companion object {
