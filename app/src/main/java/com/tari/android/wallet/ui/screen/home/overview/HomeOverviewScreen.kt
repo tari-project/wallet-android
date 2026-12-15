@@ -28,7 +28,6 @@ import com.tari.android.wallet.ui.compose.components.TariProgressView
 import com.tari.android.wallet.ui.compose.components.TariPullToRefreshBox
 import com.tari.android.wallet.ui.compose.components.TariSecondaryButton
 import com.tari.android.wallet.ui.compose.components.TariTextButton
-import com.tari.android.wallet.ui.screen.home.overview.widget.ActiveMinersCard
 import com.tari.android.wallet.ui.screen.home.overview.widget.BalanceInfoModal
 import com.tari.android.wallet.ui.screen.home.overview.widget.BlockSyncChip
 import com.tari.android.wallet.ui.screen.home.overview.widget.ConnectionStatusModal
@@ -96,12 +95,6 @@ fun HomeOverviewScreen(
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 item {
                     Spacer(modifier = Modifier.height(25.dp))
-                    ActiveMinersCard(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        activeNodesCount = uiState.activeNodesCount,
-                        activeNodesCountError = uiState.activeNodesCountError,
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
                     WalletBalanceCard(
                         modifier = Modifier.padding(horizontal = 16.dp),
                         balance = uiState.balance,
@@ -278,6 +271,8 @@ fun HomeOverviewScreen(
             ConnectionStatusModal(
                 onDismiss = onConnectionStatusDismiss,
                 connectionState = uiState.connectionState,
+                activeNodesCount = uiState.activeNodesCount,
+                activeNodesCountError = uiState.activeNodesCountError,
             )
         }
     }
@@ -289,7 +284,6 @@ private fun HomeOverviewScreenPreview() {
     TariDesignSystem(TariTheme.Light) {
         HomeOverviewScreen(
             uiState = HomeOverviewModel.UiState(
-                activeNodesCount = 10,
                 balance = BalanceInfo(
                     availableBalance = 4_836_150_000.toMicroTari(),
                     pendingIncomingBalance = 0.toMicroTari(),
@@ -331,7 +325,6 @@ private fun HomeOverviewScreenHiddenPreview() {
     TariDesignSystem(TariTheme.Light) {
         HomeOverviewScreen(
             uiState = HomeOverviewModel.UiState(
-                activeNodesCount = 10,
                 balance = BalanceInfo(
                     availableBalance = 4_836_150_000.toMicroTari(),
                     pendingIncomingBalance = 0.toMicroTari(),
@@ -369,7 +362,6 @@ private fun HomeOverviewEmptyScreenPreview() {
     TariDesignSystem(TariTheme.Light) {
         HomeOverviewScreen(
             uiState = HomeOverviewModel.UiState(
-                activeNodesCount = 10,
                 balance = BalanceInfo(
                     availableBalance = 4_836_150_000.toMicroTari(),
                     pendingIncomingBalance = 0.toMicroTari(),
@@ -408,7 +400,6 @@ private fun HomeOverviewProgressScreenPreview() {
     TariDesignSystem(TariTheme.Light) {
         HomeOverviewScreen(
             uiState = HomeOverviewModel.UiState(
-                activeNodesCount = 10,
                 balance = BalanceInfo(
                     availableBalance = 4_836_150_000.toMicroTari(),
                     pendingIncomingBalance = 0.toMicroTari(),
