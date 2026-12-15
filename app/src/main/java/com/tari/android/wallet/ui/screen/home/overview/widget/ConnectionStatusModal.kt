@@ -21,6 +21,7 @@ import com.tari.android.wallet.data.ConnectionState
 import com.tari.android.wallet.data.network.NetworkConnectionState
 import com.tari.android.wallet.ui.compose.PreviewSecondarySurface
 import com.tari.android.wallet.ui.compose.TariDesignSystem
+import com.tari.android.wallet.ui.compose.components.TariErrorWarningView
 import com.tari.android.wallet.ui.compose.components.TariHorizontalDivider
 import com.tari.android.wallet.ui.compose.components.TariModalBottomSheet
 import com.tari.android.wallet.ui.compose.components.TariProgressView
@@ -31,6 +32,8 @@ import com.tari.android.wallet.ui.screen.settings.themeSelector.TariTheme
 fun ConnectionStatusModal(
     onDismiss: () -> Unit,
     connectionState: ConnectionState,
+    activeNodesCount: Int?,
+    activeNodesCountError: Boolean,
     modifier: Modifier = Modifier,
 ) {
     TariModalBottomSheet(
@@ -120,6 +123,31 @@ fun ConnectionStatusModal(
             TariHorizontalDivider(Modifier.padding(horizontal = 10.dp))
             Spacer(Modifier.size(20.dp))
 
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 30.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.home_active_nodes_title),
+                    style = TariDesignSystem.typography.body1.copy(color = TariDesignSystem.colors.textPrimary),
+                )
+                Spacer(Modifier.weight(1f))
+                when {
+                    activeNodesCountError -> TariErrorWarningView()
+                    activeNodesCount == null -> TariProgressView(modifier = Modifier.size(24.dp))
+                    else -> Text(
+                        text = activeNodesCount.toString(),
+                        style = TariDesignSystem.typography.body1.copy(color = TariDesignSystem.colors.textSecondary),
+                    )
+                }
+            }
+
+            Spacer(Modifier.size(20.dp))
+            TariHorizontalDivider(Modifier.padding(horizontal = 10.dp))
+            Spacer(Modifier.size(20.dp))
+
             TariTextButton(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
@@ -188,6 +216,8 @@ private fun ConnectionStatusModalPreview() {
         ConnectionStatusModal(
             onDismiss = {},
             connectionState = ConnectionState(),
+            activeNodesCount = 683,
+            activeNodesCountError = false,
         )
     }
 }
